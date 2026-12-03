@@ -141,6 +141,13 @@ function baseData(overrides: Record<string, any> = {}): any {
 	};
 }
 
+/** Options passed to the most recent superForm() call; fails clearly if it was never called. */
+function getLastSuperFormOptions<T>(): T {
+	const options = vi.mocked(superForm).mock.calls.at(-1)?.[1];
+	if (!options) throw new Error('superForm was not called');
+	return options as unknown as T;
+}
+
 /** Get the bottom navigation Next/Save button (the last one in the DOM). */
 function getBottomNextButton() {
 	const buttons = screen.getAllByText(/^(Next|Save|Save & Continue|Cancel)$/);
@@ -448,9 +455,9 @@ describe('Test Create/Update Page', () => {
 				question_revisions: [{ id: 7, question_text: 'Q7' }]
 			}));
 
-			const options = vi.mocked(superForm).mock.calls.at(-1)?.[1] as {
+			const options = getLastSuperFormOptions<{
 				onSubmit: (event: { jsonData: (data: Record<string, unknown>) => void }) => void;
-			};
+			}>();
 			const jsonData = vi.fn();
 			options.onSubmit({ jsonData });
 
@@ -468,9 +475,9 @@ describe('Test Create/Update Page', () => {
 			const previews = [{ id: 7, question_text: 'Q7' }];
 			formStore.update((f: any) => ({ ...f, question_revisions: previews }));
 
-			const options = vi.mocked(superForm).mock.calls.at(-1)?.[1] as {
+			const options = getLastSuperFormOptions<{
 				onUpdate: (event: { form: { data: Record<string, unknown> } }) => void;
-			};
+			}>();
 			const returnedForm = { data: { question_revisions: [] as unknown[] } };
 			options.onUpdate({ form: returnedForm });
 

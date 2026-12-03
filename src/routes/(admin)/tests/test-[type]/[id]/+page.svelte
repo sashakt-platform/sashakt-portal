@@ -81,13 +81,22 @@
 		resetForm: false,
 		validators: zod4Client(testSchema),
 		dataType: 'json',
-		onSubmit() {
+		onSubmit({ jsonData }) {
 			if ($formData.template_id) {
 				$formData.template_id = String($formData.template_id);
 			}
 			if ($formData.is_template) {
 				$formData.link = null;
 			}
+			// question_revisions is a display-only mirror (full question objects with
+			// media URLs); the server only uses question_revision_ids and strips it anyway,
+			// so don't upload it on every step.
+			jsonData({ ...$formData, question_revisions: [] });
+		},
+		onUpdate({ form }) {
+			// Restore the display-only list that wasn't sent, so the returned form
+			// doesn't clear the selected-question previews.
+			form.data.question_revisions = $formData.question_revisions;
 		},
 		onUpdated({ form }) {
 			if (!form.valid) return;

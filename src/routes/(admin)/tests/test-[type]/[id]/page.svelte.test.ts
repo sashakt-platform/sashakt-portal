@@ -439,6 +439,44 @@ describe('Test Create/Update Page', () => {
 			);
 		});
 
+		it('does not upload the display-only question_revisions on submit', () => {
+			const formStore = setupSuperFormMock();
+			render(TestCreatePage, { data: baseData() });
+			formStore.update((f: any) => ({
+				...f,
+				question_revision_ids: [7],
+				question_revisions: [{ id: 7, question_text: 'Q7' }]
+			}));
+
+			const options = vi.mocked(superForm).mock.calls.at(-1)?.[1] as {
+				onSubmit: (event: { jsonData: (data: Record<string, unknown>) => void }) => void;
+			};
+			const jsonData = vi.fn();
+			options.onSubmit({ jsonData });
+
+			expect(jsonData).toHaveBeenCalledTimes(1);
+			const posted = jsonData.mock.calls[0][0];
+			expect(posted.question_revisions).toEqual([]);
+			expect(posted.question_revision_ids).toEqual([7]);
+			// the local form keeps the previews
+			expect((get(formStore) as any).question_revisions).toEqual([{ id: 7, question_text: 'Q7' }]);
+		});
+
+		it('restores question_revisions previews on the returned form', () => {
+			const formStore = setupSuperFormMock();
+			render(TestCreatePage, { data: baseData() });
+			const previews = [{ id: 7, question_text: 'Q7' }];
+			formStore.update((f: any) => ({ ...f, question_revisions: previews }));
+
+			const options = vi.mocked(superForm).mock.calls.at(-1)?.[1] as {
+				onUpdate: (event: { form: { data: Record<string, unknown> } }) => void;
+			};
+			const returnedForm = { data: { question_revisions: [] as unknown[] } };
+			options.onUpdate({ form: returnedForm });
+
+			expect(returnedForm.data.question_revisions).toEqual(previews);
+		});
+
 		it('maps backend question_sets into form state for sectioned tests', () => {
 			const formStore = setupSuperFormMock();
 			const testData = {

@@ -484,6 +484,74 @@ describe('Test Create/Update Page', () => {
 			expect(returnedForm.data.question_revisions).toEqual(previews);
 		});
 
+		it('uploads section questions as id + is_mandatory only', () => {
+			const formStore = setupSuperFormMock();
+			render(TestCreatePage, { data: baseData() });
+			const questionSets = [
+				{
+					id: 3,
+					title: 'Section A',
+					description: null,
+					max_questions_allowed_to_attempt: 1,
+					display_order: 1,
+					marking_scheme: null,
+					question_revision_ids: [7, 8],
+					question_revisions: [
+						{ id: 7, question_text: 'long text 7', is_mandatory: true, tags: [{ name: 't' }] },
+						{ id: 8, question_text: 'long text 8', is_mandatory: false, tags: [] }
+					]
+				}
+			];
+			formStore.update((f: any) => ({ ...f, question_sets: questionSets }));
+
+			const options = getLastSuperFormOptions<{
+				onSubmit: (event: { jsonData: (data: Record<string, unknown>) => void }) => void;
+			}>();
+			const jsonData = vi.fn();
+			options.onSubmit({ jsonData });
+
+			const posted = jsonData.mock.calls[0][0];
+			expect(posted.question_sets).toEqual([
+				{
+					...questionSets[0],
+					question_revisions: [
+						{ id: 7, is_mandatory: true },
+						{ id: 8, is_mandatory: false }
+					]
+				}
+			]);
+			// the local form keeps the full section previews
+			expect((get(formStore) as any).question_sets).toEqual(questionSets);
+		});
+
+		it('restores question_sets previews on the returned form', () => {
+			const formStore = setupSuperFormMock();
+			render(TestCreatePage, { data: baseData() });
+			const questionSets = [
+				{
+					title: 'Section A',
+					max_questions_allowed_to_attempt: 1,
+					display_order: 1,
+					question_revision_ids: [7],
+					question_revisions: [{ id: 7, question_text: 'long text 7', is_mandatory: false }]
+				}
+			];
+			formStore.update((f: any) => ({ ...f, question_sets: questionSets }));
+
+			const options = getLastSuperFormOptions<{
+				onUpdate: (event: { form: { data: Record<string, unknown> } }) => void;
+			}>();
+			const returnedForm = {
+				data: {
+					question_revisions: [] as unknown[],
+					question_sets: [{ question_revisions: [{ id: 7, is_mandatory: false }] }] as unknown[]
+				}
+			};
+			options.onUpdate({ form: returnedForm });
+
+			expect(returnedForm.data.question_sets).toEqual(questionSets);
+		});
+
 		it('maps backend question_sets into form state for sectioned tests', () => {
 			const formStore = setupSuperFormMock();
 			const testData = {

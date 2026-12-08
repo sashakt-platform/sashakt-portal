@@ -55,16 +55,11 @@ describe('Test Management Listing — load()', () => {
 	});
 
 	// ── Helper: default success mock ────────────────────────────────────────
-	function mockSuccessfulFetch(testsData = { items: [], total: 0, pages: 0 }, questions = []) {
-		mockFetch
-			.mockResolvedValueOnce({
-				ok: true,
-				json: async () => testsData
-			})
-			.mockResolvedValueOnce({
-				ok: true,
-				json: async () => questions
-			});
+	function mockSuccessfulFetch(testsData = { items: [], total: 0, pages: 0 }) {
+		mockFetch.mockResolvedValueOnce({
+			ok: true,
+			json: async () => testsData
+		});
 	}
 
 	// ────────────────────────────────────────────────────────────────────────
@@ -402,7 +397,6 @@ describe('Test Management Listing — load()', () => {
 			} as any);
 
 			expect(result.tests).toEqual({ items: [], total: 0, pages: 0 });
-			expect(result.questions).toEqual([]);
 		});
 
 		it('should still return is_template and test_taker_url on error', async () => {
@@ -424,36 +418,18 @@ describe('Test Management Listing — load()', () => {
 	});
 
 	// ────────────────────────────────────────────────────────────────────────
-	describe('Questions secondary fetch', () => {
-		it('should return questions from the secondary fetch', async () => {
-			const mockQuestions = [{ id: 1, text: 'Q1' }];
-			mockSuccessfulFetch({ items: [], total: 0, pages: 0 }, mockQuestions);
+	describe('Backend calls', () => {
+		it('should only fetch the test list (no extra questions fetch)', async () => {
+			mockSuccessfulFetch();
 
-			const result = await load({
+			await load({
 				params: { type: 'session' },
 				url: makeUrl('/tests/test-session'),
 				cookies: mockCookies
 			} as any);
 
-			expect(result.questions).toEqual(mockQuestions);
-		});
-
-		it('should return empty questions array when secondary fetch fails', async () => {
-			mockFetch
-				.mockResolvedValueOnce({
-					ok: true,
-					json: async () => ({ items: [], total: 0, pages: 0 })
-				})
-				.mockResolvedValueOnce({ ok: false });
-
-			const result = await load({
-				params: { type: 'session' },
-				url: makeUrl('/tests/test-session'),
-				cookies: mockCookies
-			} as any);
-
-			expect(result.questions).toEqual([]);
-			expect(result.tests).toBeDefined(); // page still loads
+			expect(mockFetch).toHaveBeenCalledTimes(1);
+			expect(mockFetch.mock.calls[0][0]).toContain('/test?');
 		});
 	});
 });

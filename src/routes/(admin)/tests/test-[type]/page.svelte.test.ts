@@ -105,7 +105,6 @@ import { page } from '$app/state';
 const baseData = (is_template: boolean, items: any[] = []) => ({
 	is_template,
 	tests: { items, total: items.length, pages: items.length > 0 ? 1 : 0 },
-	questions: [],
 	test_taker_url: 'http://test-taker.example.com',
 	params: { page: 1, size: 25, search: '', sortBy: '', sortOrder: 'asc' },
 	user: { id: 1, permissions: [] }

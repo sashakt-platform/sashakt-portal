@@ -141,6 +141,13 @@ function baseData(overrides: Record<string, any> = {}): any {
 	};
 }
 
+/** Options passed to the most recent superForm() call; fails clearly if it was never called. */
+function getLastSuperFormOptions<T>(): T {
+	const options = vi.mocked(superForm).mock.calls.at(-1)?.[1];
+	if (!options) throw new Error('superForm was not called');
+	return options as unknown as T;
+}
+
 /** Get the bottom navigation Next/Save button (the last one in the DOM). */
 function getBottomNextButton() {
 	const buttons = screen.getAllByText(/^(Next|Save|Save & Continue|Cancel)$/);
@@ -437,6 +444,112 @@ describe('Test Create/Update Page', () => {
 				expect.anything(),
 				expect.objectContaining({ applyAction: 'never' })
 			);
+		});
+
+		it('does not upload the display-only question_revisions on submit', () => {
+			const formStore = setupSuperFormMock();
+			render(TestCreatePage, { data: baseData() });
+			formStore.update((f: any) => ({
+				...f,
+				question_revision_ids: [7],
+				question_revisions: [{ id: 7, question_text: 'Q7' }]
+			}));
+
+			const options = getLastSuperFormOptions<{
+				onSubmit: (event: { jsonData: (data: Record<string, unknown>) => void }) => void;
+			}>();
+			const jsonData = vi.fn();
+			options.onSubmit({ jsonData });
+
+			expect(jsonData).toHaveBeenCalledTimes(1);
+			const posted = jsonData.mock.calls[0][0];
+			expect(posted.question_revisions).toEqual([]);
+			expect(posted.question_revision_ids).toEqual([7]);
+			// the local form keeps the previews
+			expect((get(formStore) as any).question_revisions).toEqual([{ id: 7, question_text: 'Q7' }]);
+		});
+
+		it('restores question_revisions previews on the returned form', () => {
+			const formStore = setupSuperFormMock();
+			render(TestCreatePage, { data: baseData() });
+			const previews = [{ id: 7, question_text: 'Q7' }];
+			formStore.update((f: any) => ({ ...f, question_revisions: previews }));
+
+			const options = getLastSuperFormOptions<{
+				onUpdate: (event: { form: { data: Record<string, unknown> } }) => void;
+			}>();
+			const returnedForm = { data: { question_revisions: [] as unknown[] } };
+			options.onUpdate({ form: returnedForm });
+
+			expect(returnedForm.data.question_revisions).toEqual(previews);
+		});
+
+		it('uploads section questions as id + is_mandatory only', () => {
+			const formStore = setupSuperFormMock();
+			render(TestCreatePage, { data: baseData() });
+			const questionSets = [
+				{
+					id: 3,
+					title: 'Section A',
+					description: null,
+					max_questions_allowed_to_attempt: 1,
+					display_order: 1,
+					marking_scheme: null,
+					question_revision_ids: [7, 8],
+					question_revisions: [
+						{ id: 7, question_text: 'long text 7', is_mandatory: true, tags: [{ name: 't' }] },
+						{ id: 8, question_text: 'long text 8', is_mandatory: false, tags: [] }
+					]
+				}
+			];
+			formStore.update((f: any) => ({ ...f, question_sets: questionSets }));
+
+			const options = getLastSuperFormOptions<{
+				onSubmit: (event: { jsonData: (data: Record<string, unknown>) => void }) => void;
+			}>();
+			const jsonData = vi.fn();
+			options.onSubmit({ jsonData });
+
+			const posted = jsonData.mock.calls[0][0];
+			expect(posted.question_sets).toEqual([
+				{
+					...questionSets[0],
+					question_revisions: [
+						{ id: 7, is_mandatory: true },
+						{ id: 8, is_mandatory: false }
+					]
+				}
+			]);
+			// the local form keeps the full section previews
+			expect((get(formStore) as any).question_sets).toEqual(questionSets);
+		});
+
+		it('restores question_sets previews on the returned form', () => {
+			const formStore = setupSuperFormMock();
+			render(TestCreatePage, { data: baseData() });
+			const questionSets = [
+				{
+					title: 'Section A',
+					max_questions_allowed_to_attempt: 1,
+					display_order: 1,
+					question_revision_ids: [7],
+					question_revisions: [{ id: 7, question_text: 'long text 7', is_mandatory: false }]
+				}
+			];
+			formStore.update((f: any) => ({ ...f, question_sets: questionSets }));
+
+			const options = getLastSuperFormOptions<{
+				onUpdate: (event: { form: { data: Record<string, unknown> } }) => void;
+			}>();
+			const returnedForm = {
+				data: {
+					question_revisions: [] as unknown[],
+					question_sets: [{ question_revisions: [{ id: 7, is_mandatory: false }] }] as unknown[]
+				}
+			};
+			options.onUpdate({ form: returnedForm });
+
+			expect(returnedForm.data.question_sets).toEqual(questionSets);
 		});
 
 		it('maps backend question_sets into form state for sectioned tests', () => {

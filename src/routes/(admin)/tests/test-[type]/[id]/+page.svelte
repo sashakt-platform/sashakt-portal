@@ -81,13 +81,34 @@
 		resetForm: false,
 		validators: zod4Client(testSchema),
 		dataType: 'json',
-		onSubmit() {
+		onSubmit({ jsonData }) {
 			if ($formData.template_id) {
 				$formData.template_id = String($formData.template_id);
 			}
 			if ($formData.is_template) {
 				$formData.link = null;
 			}
+			// question_revisions (and each section's question_revisions) are display-only
+			// mirrors with full question objects; uploading them on every step can exceed
+			// the server's request body limit for large tests. The server only needs ids,
+			// plus is_mandatory per section question for the mandatory-limit check.
+			jsonData({
+				...$formData,
+				question_revisions: [],
+				question_sets: ($formData.question_sets ?? []).map((questionSet) => ({
+					...questionSet,
+					question_revisions: (questionSet.question_revisions ?? []).map((question) => ({
+						id: question.id,
+						is_mandatory: question.is_mandatory
+					}))
+				}))
+			});
+		},
+		onUpdate({ form }) {
+			// Restore the display-only previews that weren't sent, so the returned form
+			// doesn't clear them.
+			form.data.question_revisions = $formData.question_revisions;
+			form.data.question_sets = $formData.question_sets;
 		},
 		onUpdated({ form }) {
 			if (!form.valid) return;

@@ -99,3 +99,23 @@ describe('testSchema — tag_type_ids', () => {
 		expect(result.data).toHaveProperty('tag_type_ids');
 	});
 });
+
+describe('testSchema — description', () => {
+	it('accepts null', () => {
+		const result = testSchema.safeParse({ ...minimalValid, description: null });
+		expect(result.success).toBe(true);
+		expect(result.data?.description).toBeNull();
+	});
+
+	it('defaults a missing description to an empty string', () => {
+		const result = testSchema.safeParse({ ...minimalValid, description: undefined });
+		expect(result.success).toBe(true);
+		expect(result.data?.description).toBe('');
+	});
+
+	it('keeps a provided description', () => {
+		const result = testSchema.safeParse({ ...minimalValid, description: 'About this test' });
+		expect(result.success).toBe(true);
+		expect(result.data?.description).toBe('About this test');
+	});
+});

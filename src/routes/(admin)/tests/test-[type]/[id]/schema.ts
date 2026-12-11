@@ -69,7 +69,8 @@ export function getQuestionSetMandatoryLimitError(
 
 export const primarySchema = z.object({
 	name: z.string(),
-	description: z.string(),
+	// The backend allows a null description
+	description: z.string().nullable().default(''),
 	is_active: z.boolean().default(true),
 	tag_ids: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
 	state_ids: z.array(z.object({ id: z.string(), name: z.string() })).default([]),

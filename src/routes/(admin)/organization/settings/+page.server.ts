@@ -1,5 +1,6 @@
 import { BACKEND_URL } from '$env/static/private';
-import { getSessionTokenCookie } from '$lib/server/auth.js';
+import { getSessionTokenCookie, organizationCookieName } from '$lib/server/auth.js';
+import { invalidateOrganizationCache } from '$lib/server/organization-cache';
 import { PERMISSIONS, requirePermission } from '$lib/utils/permissions.js';
 import { error, fail } from '@sveltejs/kit';
 import { redirect } from 'sveltekit-flash-message/server';
@@ -40,6 +41,15 @@ function normalizeSettingsFromBackend(raw: OrganizationSettings): OrganizationSe
 		},
 		analytics_link: {
 			value: { url: raw.analytics_link?.value?.url ?? null }
+		},
+		theme: {
+			mode: raw.theme?.mode ?? 'default',
+			value: {
+				primary: raw.theme?.value?.primary ?? null,
+				secondary: raw.theme?.value?.secondary ?? null,
+				accent: raw.theme?.value?.accent ?? null,
+				dark: raw.theme?.value?.dark ?? null
+			}
 		}
 	};
 }
@@ -110,6 +120,11 @@ export const actions: Actions = {
 
 		if (!res.ok) {
 			return fail(res.status, { form });
+		}
+
+		const shortcode = cookies.get(organizationCookieName);
+		if (shortcode) {
+			invalidateOrganizationCache(shortcode);
 		}
 
 		throw redirect(

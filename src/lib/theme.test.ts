@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { themeStyle } from './theme';
+import { themeDeclarations, themeStyle } from './theme';
 
 describe('themeStyle', () => {
 	it('returns an empty string for missing or empty tokens', () => {
@@ -43,5 +43,17 @@ describe('themeStyle', () => {
 
 	it('ignores non-string values', () => {
 		expect(themeStyle({ '--primary': 42 as unknown as string })).toBe('');
+	});
+});
+
+describe('themeDeclarations', () => {
+	it('returns only the declarations for use in an inline style', () => {
+		expect(themeDeclarations({ '--primary': '175 77% 26%', '--background': '0 0% 0%' })).toBe(
+			'--primary:175 77% 26%;'
+		);
+	});
+
+	it('returns an empty string for missing tokens', () => {
+		expect(themeDeclarations(undefined)).toBe('');
 	});
 });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { marksSchema } from '$lib/schemas/marks';
+import { HEX_COLOR } from '$lib/theme';
 import {
 	MAX_NOMENCLATURE_LABEL_LEN,
 	NOMENCLATURE_DEFAULTS,
@@ -144,6 +145,31 @@ const completionMessageSchema = z.object({
 	})
 });
 
+const hexColorSchema = z
+	.string()
+	.regex(HEX_COLOR, { message: 'Use a hex color like #4F46E5' })
+	.nullable()
+	.default(null);
+
+const themeSchema = z
+	.object({
+		mode: z.enum(['default', 'custom']).default('default'),
+		value: z.object({
+			primary: hexColorSchema,
+			secondary: hexColorSchema,
+			accent: hexColorSchema,
+			dark: hexColorSchema
+		})
+	})
+	.refine((theme) => theme.mode !== 'custom' || theme.value.primary !== null, {
+		message: 'Pick a brand color',
+		path: ['value', 'primary']
+	})
+	.default({
+		mode: 'default',
+		value: { primary: null, secondary: null, accent: null, dark: null }
+	});
+
 export const organizationSettingsSchema = z.object({
 	version: z.literal(7).default(7),
 	test_timings: testTimingsSchema,
@@ -159,7 +185,8 @@ export const organizationSettingsSchema = z.object({
 	completion_message: completionMessageSchema,
 	platform_nomenclature: platformNomenclatureSchema,
 	platform_guide: platformGuideSchema,
-	analytics_link: analyticsLinkSchema
+	analytics_link: analyticsLinkSchema,
+	theme: themeSchema
 });
 
 export type OrganizationSettingsSchema = typeof organizationSettingsSchema;

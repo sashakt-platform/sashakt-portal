@@ -15,6 +15,7 @@
 	import PauseTestCard from './cards/PauseTestCard.svelte';
 	import PlatformNomenclatureCard from './cards/PlatformNomenclatureCard.svelte';
 	import TestInstructionsCard from './cards/TestInstructionsCard.svelte';
+	import ThemeCard from './cards/ThemeCard.svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -63,6 +64,7 @@
 			<PauseTestCard bind:settings={$formData} />
 			<TestInstructionsCard bind:settings={$formData} />
 			<PlatformNomenclatureCard bind:settings={$formData} />
+			<ThemeCard bind:settings={$formData} />
 		</div>
 	</div>
 </form>

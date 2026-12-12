@@ -37,6 +37,7 @@ declare global {
 				logo: string;
 				name: string;
 				shortcode: string;
+				theme?: Record<string, string>;
 			} | null;
 		}
 		// interface PageData {}

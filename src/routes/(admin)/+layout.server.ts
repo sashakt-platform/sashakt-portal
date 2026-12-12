@@ -11,7 +11,8 @@ export const load: LayoutServerLoad = async ({ fetch }) => {
 		: {
 				platformNomenclature: defaultNomenclatureSetting(),
 				platformGuideUrl: null,
-				analyticsLinkUrl: null
+				analyticsLinkUrl: null,
+				theme: {}
 			};
 
 	return {
@@ -19,6 +20,7 @@ export const load: LayoutServerLoad = async ({ fetch }) => {
 		organization: locals.organization,
 		platformNomenclature: layoutSettings.platformNomenclature,
 		platformGuideUrl: layoutSettings.platformGuideUrl,
-		analyticsLinkUrl: layoutSettings.analyticsLinkUrl
+		analyticsLinkUrl: layoutSettings.analyticsLinkUrl,
+		theme: layoutSettings.theme
 	};
 };

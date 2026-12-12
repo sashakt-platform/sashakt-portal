@@ -2,6 +2,7 @@
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { getFlash } from 'sveltekit-flash-message';
 	import type { PageData } from './$types.js';
+	import ThemeStyle from '$lib/components/ThemeStyle.svelte';
 	import LoginForm from './LoginForm.svelte';
 	import { toast } from 'svelte-sonner';
 	import { page } from '$app/state';
@@ -23,6 +24,8 @@
 <div>
 	<Toaster richColors />
 </div>
+<ThemeStyle tokens={data.organizationData?.theme} />
+
 <div class="bg-accent flex h-screen items-center justify-center">
 	<div class="w-full max-w-md px-4">
 		<div class="mb-4 text-center">
@@ -52,7 +55,7 @@
 								? `/forgot-password?organization=${data.organizationData?.shortcode}`
 								: '/forgot-password'
 						)}
-						class="hover:text-primary text-sm text-muted-foreground hover:underline focus:outline-none"
+						class="hover:text-primary text-muted-foreground text-sm hover:underline focus:outline-none"
 					>
 						Forgot your password?
 					</a>

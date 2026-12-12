@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/svelte';
 import LoginPage from './+page.svelte';
@@ -32,7 +32,14 @@ vi.mock('$lib/components/ui/sonner/index.js', () => ({
 	Toaster: vi.fn(() => ({ $$set: vi.fn(), $destroy: vi.fn(), $on: vi.fn() }))
 }));
 
-const createPageData = (organizationData: { logo?: string; name?: string; shortcode?: string } | null = null) => ({
+const createPageData = (
+	organizationData: {
+		logo?: string;
+		name?: string;
+		shortcode?: string;
+		theme?: Record<string, string>;
+	} | null = null
+) => ({
 	loginForm: {
 		id: 'loginForm',
 		valid: false,
@@ -64,9 +71,7 @@ describe('Login Page', () => {
 
 		it('should render card description', () => {
 			render(LoginPage, { data: createPageData() });
-			expect(
-				screen.getByText('Please enter your email and password to login')
-			).toBeInTheDocument();
+			expect(screen.getByText('Please enter your email and password to login')).toBeInTheDocument();
 		});
 
 		it('should render the login form', () => {
@@ -190,6 +195,30 @@ describe('Login Page', () => {
 		it('should render password input', () => {
 			const { container } = render(LoginPage, { data: createPageData() });
 			expect(container.querySelector('input[type="password"]')).toBeInTheDocument();
+		});
+	});
+
+	describe('Organization theme', () => {
+		afterEach(() => {
+			document.head.querySelector('style#org-theme')?.remove();
+		});
+
+		it('applies the organization theme colors', () => {
+			render(LoginPage, {
+				data: createPageData({
+					name: 'Acme',
+					shortcode: 'acme',
+					theme: { '--primary': '175 77% 26%' }
+				})
+			});
+			expect(document.head.querySelector('style#org-theme')?.textContent).toBe(
+				':root{--primary:175 77% 26%;}'
+			);
+		});
+
+		it('keeps default colors when the organization has no theme', () => {
+			render(LoginPage, { data: createPageData({ name: 'Acme', shortcode: 'acme' }) });
+			expect(document.head.querySelector('style#org-theme')).toBeNull();
 		});
 	});
 });

@@ -16,7 +16,8 @@ vi.mock('$lib/nomenclature', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('$lib/nomenclature')>();
 	return {
 		...actual,
-		useTerms: () => (key: string) => actual.NOMENCLATURE_DEFAULTS[key as keyof typeof actual.NOMENCLATURE_DEFAULTS] ?? key
+		useTerms: () => (key: string) =>
+			actual.NOMENCLATURE_DEFAULTS[key as keyof typeof actual.NOMENCLATURE_DEFAULTS] ?? key
 	};
 });
 
@@ -47,6 +48,10 @@ const defaultFormValues = {
 	pre_test_instructions: { value: { text: null } },
 	completion_message: { value: { text: null } },
 	platform_nomenclature: { mode: 'default', value: fillMissingNomenclatureKeys({}) },
+	theme: {
+		mode: 'default',
+		value: { primary: null, secondary: null, accent: null, dark: null }
+	},
 	platform_guide: { value: { file_path: null } },
 	analytics_link: { value: { url: null } }
 };

@@ -145,7 +145,7 @@ const completionMessageSchema = z.object({
 });
 
 export const organizationSettingsSchema = z.object({
-	version: z.literal(6).default(6),
+	version: z.literal(7).default(7),
 	test_timings: testTimingsSchema,
 	questions_per_page: questionsPerPageSchema,
 	marking_scheme: markingSchemeSchema,

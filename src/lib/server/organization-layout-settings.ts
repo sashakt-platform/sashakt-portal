@@ -1,11 +1,13 @@
 import { BACKEND_URL } from '$env/static/private';
 import { defaultNomenclatureSetting, type PlatformNomenclatureSetting } from '$lib/nomenclature';
+import type { ThemeTokens } from '$lib/theme';
 import { getSessionTokenCookie } from './auth';
 
 export interface OrganizationLayoutSettings {
 	platformNomenclature: PlatformNomenclatureSetting;
 	platformGuideUrl: string | null;
 	analyticsLinkUrl: string | null;
+	theme: ThemeTokens;
 }
 
 /**
@@ -20,7 +22,8 @@ export async function loadOrganizationLayoutSettings(
 	const fallback: OrganizationLayoutSettings = {
 		platformNomenclature: defaultNomenclatureSetting(),
 		platformGuideUrl: null,
-		analyticsLinkUrl: null
+		analyticsLinkUrl: null,
+		theme: {}
 	};
 	try {
 		const token = getSessionTokenCookie();
@@ -49,7 +52,8 @@ export async function loadOrganizationLayoutSettings(
 		return {
 			platformNomenclature,
 			platformGuideUrl: settings?.platform_guide?.value?.file_path ?? null,
-			analyticsLinkUrl: settings?.analytics_link?.value?.url ?? null
+			analyticsLinkUrl: settings?.analytics_link?.value?.url ?? null,
+			theme: body?.resolved_theme ?? {}
 		};
 	} catch {
 		return fallback;

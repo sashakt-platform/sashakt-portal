@@ -33,6 +33,39 @@ describe('loadOrganizationLayoutSettings', () => {
 		expect(result.platformGuideUrl).toBe('https://cdn.example.com/guide.pdf');
 	});
 
+	it('should return the resolved theme from the settings response', async () => {
+		mockFetch.mockResolvedValueOnce({
+			ok: true,
+			json: async () => ({
+				settings: {},
+				resolved_theme: { '--primary': '175 77% 26%' }
+			})
+		});
+
+		const result = await loadOrganizationLayoutSettings(42, mockFetch);
+
+		expect(result.theme).toEqual({ '--primary': '175 77% 26%' });
+	});
+
+	it('should return an empty theme when resolved_theme is missing', async () => {
+		mockFetch.mockResolvedValueOnce({
+			ok: true,
+			json: async () => ({ settings: {} })
+		});
+
+		const result = await loadOrganizationLayoutSettings(42, mockFetch);
+
+		expect(result.theme).toEqual({});
+	});
+
+	it('should return an empty theme when the request fails', async () => {
+		mockFetch.mockRejectedValueOnce(new Error('Network error'));
+
+		const result = await loadOrganizationLayoutSettings(42, mockFetch);
+
+		expect(result.theme).toEqual({});
+	});
+
 	it('should call the correct API endpoint with bearer token', async () => {
 		mockFetch.mockResolvedValueOnce({
 			ok: true,

@@ -9,7 +9,7 @@ import { MAX_NOMENCLATURE_LABEL_LEN, NOMENCLATURE_DEFAULTS } from '$lib/nomencla
 
 function validBaseSettings() {
 	return {
-		version: 6,
+		version: 7,
 		test_timings: {
 			mode: 'fixed',
 			value: { time_limit: 60, start_time: '09:00:00', end_time: '17:00:00' }
@@ -229,5 +229,49 @@ describe('trimSeconds / withSeconds', () => {
 
 	it('withSeconds returns null for empty input', () => {
 		expect(withSeconds(null)).toBe(null);
+	});
+});
+
+describe('organizationSettingsSchema — theme', () => {
+	const theme = (mode: 'default' | 'custom', value: Record<string, string | null> = {}) => ({
+		mode,
+		value: { primary: null, secondary: null, accent: null, dark: null, ...value }
+	});
+
+	it('defaults theme when the key is missing', () => {
+		const settings = validBaseSettings();
+		delete (settings as Record<string, unknown>).theme;
+		const result = organizationSettingsSchema.safeParse(settings);
+		expect(result.success).toBe(true);
+		if (result.success) {
+			expect(result.data.theme).toEqual(theme('default'));
+		}
+	});
+
+	it('accepts a custom theme with a primary color and overrides', () => {
+		const settings = {
+			...validBaseSettings(),
+			theme: theme('custom', { primary: '#0F766E', dark: '#134e4a' })
+		};
+		expect(organizationSettingsSchema.safeParse(settings).success).toBe(true);
+	});
+
+	it('rejects a custom theme without a primary color', () => {
+		const settings = { ...validBaseSettings(), theme: theme('custom', { accent: '#F0FDFA' }) };
+		const result = organizationSettingsSchema.safeParse(settings);
+		expect(result.success).toBe(false);
+		if (!result.success) {
+			expect(result.error.issues[0].path).toEqual(['theme', 'value', 'primary']);
+		}
+	});
+
+	it.each(['0F766E', '#0F766', '#0F766EFF', 'teal', ''])('rejects invalid hex %s', (bad) => {
+		const settings = { ...validBaseSettings(), theme: theme('custom', { primary: bad }) };
+		expect(organizationSettingsSchema.safeParse(settings).success).toBe(false);
+	});
+
+	it('allows an empty primary in default mode', () => {
+		const settings = { ...validBaseSettings(), theme: theme('default') };
+		expect(organizationSettingsSchema.safeParse(settings).success).toBe(true);
 	});
 });

@@ -49,7 +49,7 @@
 <div class="flex justify-center px-4 pb-8">
 	<div class="w-full max-w-160">
 		<div class="bg-card rounded-xl border shadow-sm">
-			<div class="flex h-23 items-center gap-3.5 border-b border-[#E4E4E4] p-8">
+			<div class="border-border flex h-23 items-center gap-3.5 border-b p-8">
 				<Settings class="text-primary h-5 w-5" />
 				<h3 class="text-base font-semibold">My Password</h3>
 			</div>

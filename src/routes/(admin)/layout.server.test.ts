@@ -38,7 +38,8 @@ describe('Admin Layout Server - load()', () => {
 		vi.mocked(loadOrganizationLayoutSettings).mockResolvedValue({
 			platformNomenclature: { mode: 'default', value: {} as any },
 			platformGuideUrl: 'https://cdn.example.com/guide.pdf',
-			analyticsLinkUrl: 'https://lookerstudio.google.com/abc'
+			analyticsLinkUrl: 'https://lookerstudio.google.com/abc',
+			theme: { '--primary': '175 77% 26%' }
 		});
 
 		const result = await load({ fetch: mockFetch } as any);
@@ -46,6 +47,7 @@ describe('Admin Layout Server - load()', () => {
 		expect(loadOrganizationLayoutSettings).toHaveBeenCalledWith(42, mockFetch);
 		expect(result.analyticsLinkUrl).toBe('https://lookerstudio.google.com/abc');
 		expect(result.platformGuideUrl).toBe('https://cdn.example.com/guide.pdf');
+		expect(result.theme).toEqual({ '--primary': '175 77% 26%' });
 	});
 
 	it('should return null for analyticsLinkUrl and platformGuideUrl when user has no organization_id', async () => {
@@ -96,7 +98,8 @@ describe('Admin Layout Server - load()', () => {
 		vi.mocked(loadOrganizationLayoutSettings).mockResolvedValue({
 			platformNomenclature: { mode: 'default', value: {} as any },
 			platformGuideUrl: null,
-			analyticsLinkUrl: null
+			analyticsLinkUrl: null,
+			theme: {}
 		});
 
 		const result = await load({ fetch: mockFetch } as any);

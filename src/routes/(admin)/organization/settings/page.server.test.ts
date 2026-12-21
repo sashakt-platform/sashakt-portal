@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { load, actions } from './+page.server';
+import { invalidateOrganizationCache } from '$lib/server/organization-cache';
 
 vi.mock('$env/static/private', () => ({
 	BACKEND_URL: 'http://fake-backend.com'
@@ -23,7 +24,12 @@ vi.mock('sveltekit-superforms/adapters', () => ({
 }));
 
 vi.mock('$lib/server/auth.js', () => ({
-	getSessionTokenCookie: vi.fn(() => 'fake-token')
+	getSessionTokenCookie: vi.fn(() => 'fake-token'),
+	organizationCookieName: 'sashakt-organization'
+}));
+
+vi.mock('$lib/server/organization-cache', () => ({
+	invalidateOrganizationCache: vi.fn()
 }));
 
 const requirePermissionMock = vi.fn();
@@ -65,16 +71,18 @@ function defaultSettings() {
 function mockEvent({
 	user = { organization_id: 42 },
 	fetch = vi.fn(),
-	request
+	request,
+	orgCookie = undefined
 }: {
 	user?: { organization_id: number } | null;
 	fetch?: any;
 	request?: Request;
+	orgCookie?: string;
 }) {
 	return {
 		fetch,
 		locals: { user },
-		cookies: {} as any,
+		cookies: { get: vi.fn(() => orgCookie) } as any,
 		request: request ?? new Request('http://localhost', { method: 'POST' })
 	} as any;
 }
@@ -300,6 +308,52 @@ describe('Organization Settings - actions.save', () => {
 		expect(sentBody.settings.platform_nomenclature.mode).toBe('custom');
 		expect(sentBody.settings.platform_nomenclature.value.tests).toBe('Exams');
 		expect(sentBody.settings.platform_nomenclature.value.user).toBe('Member');
+	});
+
+	it('PUTs theme payload to backend when included in body', async () => {
+		const body: ReturnType<typeof defaultSettings> & { theme?: unknown } = defaultSettings();
+		body.test_timings.value.start_time = '09:00';
+		body.test_timings.value.end_time = '17:00';
+		body.theme = {
+			mode: 'custom',
+			value: { primary: '#0F766E', secondary: null, accent: null, dark: '#134E4A' }
+		};
+
+		const request = new Request('http://localhost', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ ...body, __superform_id: 'x' })
+		});
+		const fetchMock = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+
+		try {
+			await actions.save!(mockEvent({ fetch: fetchMock, request }));
+		} catch {
+			/* expected redirect */
+		}
+
+		const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+		expect(sentBody.settings.theme).toEqual(body.theme);
+	});
+
+	it('clears the cached public organization after a successful save', async () => {
+		const request = await buildRequestWithSettings();
+		const fetchMock = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+
+		await expect(
+			actions.save!(mockEvent({ fetch: fetchMock, request, orgCookie: 'acme' }))
+		).rejects.toMatchObject({ status: 303 });
+
+		expect(invalidateOrganizationCache).toHaveBeenCalledWith('acme');
+	});
+
+	it('does not clear the organization cache when the save fails', async () => {
+		const request = await buildRequestWithSettings();
+		const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 422 });
+
+		await actions.save!(mockEvent({ fetch: fetchMock, request, orgCookie: 'acme' }));
+
+		expect(invalidateOrganizationCache).not.toHaveBeenCalled();
 	});
 
 	it('PUTs pre_test_instructions and completion_message in payload', async () => {

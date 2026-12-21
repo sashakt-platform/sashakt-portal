@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
+	import ThemeStyle from '$lib/components/ThemeStyle.svelte';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import { setContext } from 'svelte';
 	import { NOMENCLATURE_CONTEXT_KEY, resolveAll } from '$lib/nomenclature';
@@ -21,10 +22,12 @@
 	});
 </script>
 
+<ThemeStyle tokens={data.theme} />
+
 <Sidebar.Provider>
 	<AppSidebar {data} />
 	<Sidebar.Trigger
-		class="text-primary fixed top-1/2 left-0 z-20 hidden size-9 -translate-y-1/2 rounded-r-md border border-l-0 border-border bg-card shadow-sm peer-data-[state=collapsed]:flex hover:bg-background"
+		class="text-primary border-border bg-card hover:bg-background fixed top-1/2 left-0 z-20 hidden size-9 -translate-y-1/2 rounded-r-md border border-l-0 shadow-sm peer-data-[state=collapsed]:flex"
 	/>
 	<main class="flex h-screen w-full flex-col overflow-x-hidden">
 		<div class="flex-1 overflow-y-auto">

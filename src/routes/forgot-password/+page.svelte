@@ -8,6 +8,7 @@
 	import { forgotPasswordSchema } from './schema';
 	import { resolve } from '$app/paths';
 	import type { PageData } from './$types.js';
+	import ThemeStyle from '$lib/components/ThemeStyle.svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -18,6 +19,8 @@
 
 	let emailSent = $derived(!!$message);
 </script>
+
+<ThemeStyle tokens={data.organizationData?.theme} />
 
 <div class="bg-accent flex h-screen items-center justify-center">
 	<div class="w-full max-w-md px-4">
@@ -37,7 +40,7 @@
 		<Card.Root class="w-full shadow-xl">
 			{#if !emailSent}
 				<Card.Header class="space-y-3 pb-6 text-center">
-					<Card.Title class="text-3xl font-bold text-foreground">Forgot Password</Card.Title>
+					<Card.Title class="text-foreground text-3xl font-bold">Forgot Password</Card.Title>
 					<Card.Description>Please enter your registered email.</Card.Description>
 				</Card.Header>
 			{/if}
@@ -45,10 +48,10 @@
 				{#if emailSent}
 					<div class="space-y-4 text-center">
 						<div
-							class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-subtle"
+							class="bg-success-subtle mx-auto flex h-16 w-16 items-center justify-center rounded-full"
 						>
 							<svg
-								class="h-8 w-8 text-success"
+								class="text-success h-8 w-8"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -62,7 +65,7 @@
 							</svg>
 						</div>
 						<div class="space-y-2">
-							<p class="pt-2 text-sm text-muted-foreground">Please check your email inbox.</p>
+							<p class="text-muted-foreground pt-2 text-sm">Please check your email inbox.</p>
 						</div>
 
 						<Button
@@ -101,7 +104,7 @@
 									? `/login?organization=${data.organizationData.shortcode}`
 									: '/login'
 							)}
-							class="hover:text-primary text-sm text-muted-foreground hover:underline focus:outline-none"
+							class="hover:text-primary text-muted-foreground text-sm hover:underline focus:outline-none"
 						>
 							Back to Login
 						</a>
